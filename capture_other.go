@@ -1,4 +1,4 @@
-//go:build !linux && !darwin && !windows && !plan9
+//go:build !linux && !darwin && !windows && !plan9 && !freebsd && !openbsd && !netbsd
 
 package gocam
 
