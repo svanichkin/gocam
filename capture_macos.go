@@ -86,6 +86,15 @@ static inline uint8_t clampByte(int v) {
     //   - and resample that crop into the CIF canvas ("fill" behavior).
     // If the source is already smaller or equal to CIF, we keep the native size
     // and do not crop or upscale.
+    // CIF turns with the frame: an upright frame (a phone held upright:
+    // 288x352) is measured against 288x352, so it stays as it is, not cut
+    // to lie and stretched back up (rows repeated: steps on every slope).
+    size_t cifW = GOCAM_CIF_WIDTH;
+    size_t cifH = GOCAM_CIF_HEIGHT;
+    if (h > w) {
+        cifW = GOCAM_CIF_HEIGHT;
+        cifH = GOCAM_CIF_WIDTH;
+    }
     size_t dstW = w;
     size_t dstH = h;
     size_t srcX0 = 0;
@@ -93,12 +102,12 @@ static inline uint8_t clampByte(int v) {
     size_t srcW = w;
     size_t srcH = h;
 
-    if (w > GOCAM_CIF_WIDTH || h > GOCAM_CIF_HEIGHT) {
-        double dstAspect = (double)GOCAM_CIF_WIDTH / (double)GOCAM_CIF_HEIGHT;
+    if (w > cifW || h > cifH) {
+        double dstAspect = (double)cifW / (double)cifH;
         double srcAspect = (double)w / (double)h;
 
-        dstW = GOCAM_CIF_WIDTH;
-        dstH = GOCAM_CIF_HEIGHT;
+        dstW = cifW;
+        dstH = cifH;
 
         if (srcAspect > dstAspect) {
             // Source is wider than destination: crop left/right.

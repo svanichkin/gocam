@@ -15,7 +15,7 @@ You get the same Go API everywhere:
 frames, err := gocam.StartStream(ctx)
 ```
 
-Each frame is packed YCbCr444 (Y, Cb, Cr per pixel). Resolution is CIF (352×288) when the camera outputs larger frames; smaller frames are passed through without upscaling.
+Each frame is packed YCbCr444 (Y, Cb, Cr per pixel). Resolution is CIF (352×288; 288×352 for an upright frame, a phone held upright) when the camera outputs larger frames; smaller frames are passed through without upscaling.
 
 ---
 
