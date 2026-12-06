@@ -398,8 +398,9 @@ int StartCapture() {
         }
         [session addOutput:out];
 #if TARGET_OS_IPHONE
-        // Upright in a phone held upright, and mirrored as the front camera
-        // is seen (the sensor itself lies on its side).
+        // Upright in a phone held upright (the sensor itself lies on its
+        // side); not mirrored: the frames are the world as it is, as a
+        // Mac's camera gives them (a view may mirror them).
         AVCaptureConnection *conn = [out connectionWithMediaType:AVMediaTypeVideo];
         if (conn) {
             if (@available(iOS 17.0, *)) {
@@ -409,7 +410,7 @@ int StartCapture() {
             }
             if (conn.isVideoMirroringSupported) {
                 conn.automaticallyAdjustsVideoMirroring = NO;
-                conn.videoMirrored = YES;
+                conn.videoMirrored = NO;
             }
         }
 #endif

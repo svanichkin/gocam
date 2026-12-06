@@ -119,7 +119,8 @@ From here you can:
 
 - Uses **AVFoundation** via cgo.
 - Picks the default video device; on iOS the front camera, its frames
-  upright for a phone held upright and mirrored, as a front camera is seen.
+  upright for a phone held upright, not mirrored (as a Mac's camera gives
+  them).
 - Requirements:
   - Go with cgo enabled.
   - Xcode Command Line Tools (for headers and toolchain).
