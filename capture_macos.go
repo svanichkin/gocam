@@ -338,7 +338,15 @@ int StartCapture() {
         gLock = [NSLock new];
         gFrameSem = dispatch_semaphore_create(0);
 
+#if TARGET_OS_IPHONE
+        // A phone: the front camera, the one a call faces.
+        AVCaptureDevice *dev = [AVCaptureDevice defaultDeviceWithDeviceType:AVCaptureDeviceTypeBuiltInWideAngleCamera
+                                                                  mediaType:AVMediaTypeVideo
+                                                                   position:AVCaptureDevicePositionFront];
+        if (!dev) dev = [AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeVideo];
+#else
         AVCaptureDevice *dev = [AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeVideo];
+#endif
         if (!dev) return -1;
 
         NSError *err = nil;
@@ -389,6 +397,22 @@ int StartCapture() {
             return -5;
         }
         [session addOutput:out];
+#if TARGET_OS_IPHONE
+        // Upright in a phone held upright, and mirrored as the front camera
+        // is seen (the sensor itself lies on its side).
+        AVCaptureConnection *conn = [out connectionWithMediaType:AVMediaTypeVideo];
+        if (conn) {
+            if (@available(iOS 17.0, *)) {
+                if ([conn isVideoRotationAngleSupported:90]) conn.videoRotationAngle = 90;
+            } else if (conn.isVideoOrientationSupported) {
+                conn.videoOrientation = AVCaptureVideoOrientationPortrait;
+            }
+            if (conn.isVideoMirroringSupported) {
+                conn.automaticallyAdjustsVideoMirroring = NO;
+                conn.videoMirrored = YES;
+            }
+        }
+#endif
 
         [session commitConfiguration];
         [session startRunning];

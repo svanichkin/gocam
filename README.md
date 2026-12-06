@@ -4,7 +4,7 @@ Cross-platform camera capture for Go with a tiny, unified API.
 
 `gocam` abstracts the native camera stack on each platform:
 
-- **macOS**: AVFoundation (via cgo + Objective‑C)
+- **macOS** and **iOS**: AVFoundation (via cgo + Objective‑C)
 - **Linux**: V4L2 (`/dev/video*`)
 - **Windows**: Media Foundation
 - **Plan 9 (9front)**: nusb/cam (`/dev/cam*/video`, YUY2 cameras), pure Go
@@ -118,7 +118,8 @@ From here you can:
 ### macOS
 
 - Uses **AVFoundation** via cgo.
-- Picks the default video device.
+- Picks the default video device; on iOS the front camera, its frames
+  upright for a phone held upright and mirrored, as a front camera is seen.
 - Requirements:
   - Go with cgo enabled.
   - Xcode Command Line Tools (for headers and toolchain).
