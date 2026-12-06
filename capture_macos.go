@@ -332,6 +332,31 @@ static inline uint8_t clampByte(int v) {
 
 static GoFrameDelegate *gDelegate;
 
+#if TARGET_OS_IPHONE
+// GoRotation keeps the frames upright as the phone is held (iOS 17: the
+// system's rotation coordinator tells the angle, and it changes with the
+// phone's turning).
+API_AVAILABLE(ios(17.0))
+@interface GoRotation : NSObject
+@property (strong) AVCaptureDeviceRotationCoordinator *coordinator;
+@property (weak) AVCaptureConnection *connection;
+@end
+
+@implementation GoRotation
+- (void)apply {
+    CGFloat a = self.coordinator.videoRotationAngleForHorizonLevelCapture;
+    AVCaptureConnection *c = self.connection;
+    if (c && [c isVideoRotationAngleSupported:a]) c.videoRotationAngle = a;
+}
+- (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object
+                        change:(NSDictionary *)change context:(void *)context {
+    dispatch_async(gQueue, ^{ [self apply]; });
+}
+@end
+
+static id gRotation; // GoRotation, on iOS 17 and later
+#endif
+
 // StartCapture: 0 ok, <0 error
 int StartCapture() {
     @autoreleasepool {
@@ -398,15 +423,21 @@ int StartCapture() {
         }
         [session addOutput:out];
 #if TARGET_OS_IPHONE
-        // Upright in a phone held upright (the sensor itself lies on its
+        // Upright as the phone is held (the sensor itself lies on its
         // side); not mirrored: the frames are the world as it is, as a
         // Mac's camera gives them (a view may mirror them).
         AVCaptureConnection *conn = [out connectionWithMediaType:AVMediaTypeVideo];
         if (conn) {
             if (@available(iOS 17.0, *)) {
-                if ([conn isVideoRotationAngleSupported:90]) conn.videoRotationAngle = 90;
+                GoRotation *r = [GoRotation new];
+                r.coordinator = [[AVCaptureDeviceRotationCoordinator alloc] initWithDevice:dev previewLayer:nil];
+                r.connection = conn;
+                [r apply];
+                [r.coordinator addObserver:r forKeyPath:@"videoRotationAngleForHorizonLevelCapture"
+                                   options:NSKeyValueObservingOptionNew context:NULL];
+                gRotation = r;
             } else if (conn.isVideoOrientationSupported) {
-                conn.videoOrientation = AVCaptureVideoOrientationPortrait;
+                conn.videoOrientation = AVCaptureVideoOrientationPortrait; // before iOS 17: as held upright
             }
             if (conn.isVideoMirroringSupported) {
                 conn.automaticallyAdjustsVideoMirroring = NO;
@@ -429,6 +460,13 @@ void StopCapture() {
             [gSession stopRunning];
             gSession = nil;
         }
+#if TARGET_OS_IPHONE
+        if (@available(iOS 17.0, *)) {
+            GoRotation *r = gRotation;
+            if (r) [r.coordinator removeObserver:r forKeyPath:@"videoRotationAngleForHorizonLevelCapture"];
+        }
+        gRotation = nil;
+#endif
         if (gFrameBuf) {
             free(gFrameBuf);
             gFrameBuf = NULL;
